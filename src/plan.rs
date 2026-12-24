@@ -12,7 +12,14 @@ const VOCABULARY: [&str; 48] = [
 ];
 
 const CLOSING_INSTRUCTION: [&str; 8] = [
-    "Continue", "this", "text", "with", "many", "ordinary", "complete", "sentences.",
+    "Continue",
+    "this",
+    "text",
+    "with",
+    "many",
+    "ordinary",
+    "complete",
+    "sentences.",
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]

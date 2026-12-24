@@ -310,9 +310,7 @@ impl<'a> Section<'a> {
 
     fn child(&self, key: &str, allowed: &[&str]) -> Result<Option<Section<'a>>, ProfilerError> {
         match self.present(key) {
-            Some(value) => {
-                Section::open(value, &format!("{}.{key}", self.path), allowed).map(Some)
-            }
+            Some(value) => Section::open(value, &format!("{}.{key}", self.path), allowed).map(Some),
             None => Ok(None),
         }
     }
@@ -416,11 +414,7 @@ impl<'a> Section<'a> {
         }
     }
 
-    fn choices<T>(
-        &self,
-        key: &str,
-        parse: fn(&str) -> Option<T>,
-    ) -> Result<Vec<T>, ProfilerError> {
+    fn choices<T>(&self, key: &str, parse: fn(&str) -> Option<T>) -> Result<Vec<T>, ProfilerError> {
         let mut parsed = Vec::new();
         for item in self.list(key)? {
             match item.as_str().and_then(parse) {

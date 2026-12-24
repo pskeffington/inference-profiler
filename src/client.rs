@@ -32,8 +32,8 @@ pub struct RequestShape {
 
 impl InferenceClient {
     pub fn new(config: &ExperimentConfig) -> Result<Self, ProfilerError> {
-        let endpoint = Endpoint::parse(&config.target.base_url)
-            .map_err(ProfilerError::Configuration)?;
+        let endpoint =
+            Endpoint::parse(&config.target.base_url).map_err(ProfilerError::Configuration)?;
         Ok(InferenceClient {
             endpoint,
             target: config.target.clone(),
@@ -125,10 +125,7 @@ impl InferenceClient {
     }
 }
 
-fn consume_stream(
-    exchange: &mut Exchange,
-    recorder: &mut Recorder,
-) -> Result<(), RequestFailure> {
+fn consume_stream(exchange: &mut Exchange, recorder: &mut Recorder) -> Result<(), RequestFailure> {
     let mut decoder = SseDecoder::default();
     while let Some(fragment) = exchange.next_fragment()? {
         let arrival_ms = recorder.elapsed_ms();
@@ -258,7 +255,10 @@ impl Recorder {
         if payload.as_object().is_none() {
             return Err(malformed("payload is not an object"));
         }
-        if payload.get("error").is_some_and(|error| *error != Json::Null) {
+        if payload
+            .get("error")
+            .is_some_and(|error| *error != Json::Null)
+        {
             return Err(RequestFailure::new(
                 FailureKind::ApiError,
                 "server reported an error object",
@@ -316,7 +316,10 @@ impl Recorder {
         if self.retention.visible_text || self.retention.reasoning_text {
             self.visible_text.push_str(&separated.visible);
         }
-        let renders = separated.visible.chars().any(|symbol| !symbol.is_whitespace());
+        let renders = separated
+            .visible
+            .chars()
+            .any(|symbol| !symbol.is_whitespace());
         if renders && self.observation.ttft_visible_ms.is_none() {
             self.observation.ttft_visible_ms = Some(arrival_ms);
         }
@@ -335,11 +338,7 @@ impl Recorder {
         self.observation.ttft_visible_ms = None;
     }
 
-    fn conclude(
-        mut self,
-        outcome: Result<(), RequestFailure>,
-        prompt: &str,
-    ) -> RequestObservation {
+    fn conclude(mut self, outcome: Result<(), RequestFailure>, prompt: &str) -> RequestObservation {
         self.observation.end_to_end_ms = self.elapsed_ms();
         self.observation.failure = outcome.err();
         self.observation.ttft_any_ms = self.first_token_ms;
@@ -368,8 +367,11 @@ fn observed_decode_rate(
 }
 
 fn absorb_usage(payload: &Json, usage: &mut TokenUsage) {
-    let cached = unsigned_at(payload, &["usage", "prompt_tokens_details", "cached_tokens"])
-        .or_else(|| unsigned_at(payload, &["timings", "cache_n"]));
+    let cached = unsigned_at(
+        payload,
+        &["usage", "prompt_tokens_details", "cached_tokens"],
+    )
+    .or_else(|| unsigned_at(payload, &["timings", "cache_n"]));
     let reasoning = unsigned_at(
         payload,
         &["usage", "completion_tokens_details", "reasoning_tokens"],

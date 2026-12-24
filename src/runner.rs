@@ -84,8 +84,7 @@ fn measure_plan(
 ) -> Result<(), ProfilerError> {
     let workload = &config.workload;
     let mut collectors = collectors;
-    let mut execution_order = 0;
-    for plan in build_plan(workload) {
+    for (execution_order, plan) in (0..).zip(build_plan(workload)) {
         if execution_order > 0 && !workload.cooldown.is_zero() {
             thread::sleep(workload.cooldown);
         }
@@ -104,8 +103,12 @@ fn measure_plan(
         let mut requests =
             drive_requests(client, &plan.spec, RequestPhase::Warmup, &warmup_prompts)?;
         let sampler = TelemetrySampler::start(collectors, config.telemetry.interval);
-        let outcome =
-            drive_requests(client, &plan.spec, RequestPhase::Measured, &measured_prompts);
+        let outcome = drive_requests(
+            client,
+            &plan.spec,
+            RequestPhase::Measured,
+            &measured_prompts,
+        );
         let (returned_collectors, telemetry) = sampler.finish()?;
         collectors = returned_collectors;
         let measured = outcome?;
@@ -119,7 +122,6 @@ fn measure_plan(
             telemetry,
         };
         store.record_cell(experiment_id, execution_order, &measurement)?;
-        execution_order += 1;
     }
     Ok(())
 }
@@ -200,7 +202,9 @@ fn active_wall_ms(records: &[RequestRecord]) -> f64 {
 }
 
 fn describe_environment() -> Json {
-    let processors = thread::available_parallelism().ok().map(|count| count.get());
+    let processors = thread::available_parallelism()
+        .ok()
+        .map(|count| count.get());
     let kernel = fs::read_to_string("/proc/sys/kernel/osrelease")
         .ok()
         .map(|release| release.trim().to_string());

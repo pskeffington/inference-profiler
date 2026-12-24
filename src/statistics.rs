@@ -146,11 +146,7 @@ pub fn wilson_interval(events: usize, trials: usize) -> Option<Interval> {
     })
 }
 
-fn resampled_percentile(
-    values: &[f64],
-    quantile: f64,
-    generator: &mut SplitMix64,
-) -> Option<f64> {
+fn resampled_percentile(values: &[f64], quantile: f64, generator: &mut SplitMix64) -> Option<f64> {
     let resample: Vec<f64> = (0..values.len())
         .map(|_| values[generator.below(values.len())])
         .collect();

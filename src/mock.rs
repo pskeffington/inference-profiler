@@ -543,7 +543,9 @@ fn hold_connection(stream: &mut TcpStream, duration_ms: u64) -> io::Result<()> {
 }
 
 fn numbered_tokens(prefix: &str, count: u64) -> Vec<String> {
-    (0..count).map(|index| format!("{prefix}{index} ")).collect()
+    (0..count)
+        .map(|index| format!("{prefix}{index} "))
+        .collect()
 }
 
 fn phase_ms(tokens: u64, us_per_token: u64) -> f64 {

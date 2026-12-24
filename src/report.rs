@@ -52,7 +52,9 @@ const REQUEST_METRICS: [MetricDefinition; 14] = [
     metric("connect_ms", "ms", false, |seen| seen.connect_ms),
     metric("ttft_any_ms", "ms", true, |seen| seen.ttft_any_ms),
     metric("ttft_visible_ms", "ms", true, |seen| seen.ttft_visible_ms),
-    metric("end_to_end_ms", "ms", false, |seen| Some(seen.end_to_end_ms)),
+    metric("end_to_end_ms", "ms", false, |seen| {
+        Some(seen.end_to_end_ms)
+    }),
     metric("prefill_ms", "ms", false, |seen| seen.timings.prefill_ms),
     metric("decode_ms", "ms", false, |seen| seen.timings.decode_ms),
     metric("unattributed_ms", "ms", false, unattributed_ms),
@@ -482,8 +484,14 @@ fn judge(
 }
 
 fn completion_shifted(baseline: &CellRecord, candidate: &CellRecord) -> bool {
-    let reference = percentile(&sorted(&named_metric_values(baseline, "completion_tokens")), 0.5);
-    let alternative = percentile(&sorted(&named_metric_values(candidate, "completion_tokens")), 0.5);
+    let reference = percentile(
+        &sorted(&named_metric_values(baseline, "completion_tokens")),
+        0.5,
+    );
+    let alternative = percentile(
+        &sorted(&named_metric_values(candidate, "completion_tokens")),
+        0.5,
+    );
     match (reference, alternative) {
         (Some(before), Some(after)) => (after - before).abs() > COMPLETION_SHIFT_TOLERANCE * before,
         _ => true,
@@ -617,7 +625,10 @@ fn header_document(header: &ExperimentHeader) -> Json {
         ("name", header.name.as_str().into()),
         ("config_sha256", header.config_sha256.as_str().into()),
         ("profiler_version", header.profiler_version.as_str().into()),
-        ("declared_evidence", header.declared_evidence.as_str().into()),
+        (
+            "declared_evidence",
+            header.declared_evidence.as_str().into(),
+        ),
         ("evidence_class", header.evidence_class.as_str().into()),
         ("status", header.status.as_str().into()),
         ("run_nonce", header.run_nonce.into()),
@@ -735,10 +746,7 @@ fn distribution_document(entry: &MetricSummary, succeeded: usize) -> Json {
             ("missing", (succeeded - distribution.count).into()),
             ("minimum", distribution.minimum.into()),
             ("mean", distribution.mean.into()),
-            (
-                "standard_deviation",
-                distribution.standard_deviation.into(),
-            ),
+            ("standard_deviation", distribution.standard_deviation.into()),
             ("p50", distribution.p50.into()),
             (
                 "p50_interval_95",
@@ -761,10 +769,7 @@ fn distribution_document(entry: &MetricSummary, succeeded: usize) -> Json {
 
 fn comparison_document(comparison: &Comparison) -> Json {
     Json::object(vec![
-        (
-            "baseline_experiment",
-            header_document(&comparison.baseline),
-        ),
+        ("baseline_experiment", header_document(&comparison.baseline)),
         (
             "changed_variables",
             comparison.changed_variables.clone().into(),

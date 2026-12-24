@@ -106,11 +106,7 @@ impl TelemetryCollector for HostCpuCollector {
             _ => Observed::unknown(NO_INTERVAL),
         };
         self.previous = current;
-        vec![Reading::new(
-            TelemetryMetric::HostCpuPercent,
-            "host",
-            value,
-        )]
+        vec![Reading::new(TelemetryMetric::HostCpuPercent, "host", value)]
     }
 }
 
@@ -188,11 +184,7 @@ impl TelemetryCollector for ServerProcessCollector {
         };
         self.previous = current;
         vec![
-            Reading::new(
-                TelemetryMetric::ServerCpuPercent,
-                &self.device,
-                processor,
-            ),
+            Reading::new(TelemetryMetric::ServerCpuPercent, &self.device, processor),
             Reading::new(
                 TelemetryMetric::ServerResidentBytes,
                 &self.device,
@@ -379,7 +371,10 @@ pub fn parse_cpu_ticks(text: &str) -> Option<CpuTicks> {
     if fields.next()? != "cpu" {
         return None;
     }
-    let ticks: Vec<u64> = fields.take(8).filter_map(|field| field.parse().ok()).collect();
+    let ticks: Vec<u64> = fields
+        .take(8)
+        .filter_map(|field| field.parse().ok())
+        .collect();
     if ticks.len() < 4 {
         return None;
     }

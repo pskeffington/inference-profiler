@@ -15,7 +15,8 @@ use crate::plan::PlannedCell;
 use crate::sqlite::{Connection, Row, SqlValue};
 use crate::telemetry::TelemetrySample;
 
-const EXPERIMENT_QUERY: &str = "SELECT experiments.*, configurations.name, configurations.document \
+const EXPERIMENT_QUERY: &str =
+    "SELECT experiments.*, configurations.name, configurations.document \
      FROM experiments JOIN configurations USING (config_sha256)";
 
 #[derive(Clone, Copy, Debug)]
@@ -84,7 +85,10 @@ impl Store {
                 vec![
                     ("config_sha256", fingerprint.as_str().into()),
                     ("profiler_version", PROFILER_VERSION.into()),
-                    ("declared_evidence", config.declared_evidence.as_str().into()),
+                    (
+                        "declared_evidence",
+                        config.declared_evidence.as_str().into(),
+                    ),
                     ("evidence_class", EvidenceClass::Unverified.as_str().into()),
                     ("status", ExperimentStatus::Running.as_str().into()),
                     ("run_nonce", run_nonce.into()),
@@ -304,8 +308,14 @@ fn insert_request(
             ("phase", request.phase.as_str().into()),
             ("sequence", request.sequence.into()),
             ("started_ms", request.started_ms.into()),
-            ("failure_kind", failure.map(|cause| cause.kind.as_str()).into()),
-            ("failure_detail", failure.map(|cause| cause.detail.as_str()).into()),
+            (
+                "failure_kind",
+                failure.map(|cause| cause.kind.as_str()).into(),
+            ),
+            (
+                "failure_detail",
+                failure.map(|cause| cause.detail.as_str()).into(),
+            ),
             ("simulated_endpoint", observation.simulated_endpoint.into()),
             ("http_status", observation.http_status.into()),
             ("connect_ms", observation.connect_ms.into()),

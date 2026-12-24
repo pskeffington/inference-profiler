@@ -385,9 +385,7 @@ impl<'a> Statement<'a> {
                 let Ok(length) = c_int::try_from(value.len()) else {
                     return Err(database("bound text is too long"));
                 };
-                unsafe {
-                    sqlite3_bind_text(self.raw, index, value.as_ptr().cast(), length, None)
-                }
+                unsafe { sqlite3_bind_text(self.raw, index, value.as_ptr().cast(), length, None) }
             }
         };
         self.connection.check(status)
