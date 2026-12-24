@@ -1,0 +1,585 @@
+pub mod option {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub enum Option<T> { None, Some(T) }
+    impl<T> Option<T> {
+        pub fn is_some(&self) -> bool;
+        pub fn is_none(&self) -> bool;
+        pub fn is_some_and<F: FnOnce(T) -> bool>(self, f: F) -> bool;
+        pub fn as_ref(&self) -> Option<&T>;
+        pub fn as_mut(&mut self) -> Option<&mut T>;
+        pub fn unwrap(self) -> T;
+        pub fn expect(self, message: &str) -> T;
+        pub fn unwrap_or(self, fallback: T) -> T;
+        pub fn unwrap_or_else<F: FnOnce() -> T>(self, f: F) -> T;
+        pub fn unwrap_or_default(self) -> T where T: Default;
+        pub fn map<U, F: FnOnce(T) -> U>(self, f: F) -> Option<U>;
+        pub fn map_or<U, F: FnOnce(T) -> U>(self, fallback: U, f: F) -> U;
+        pub fn and_then<U, F: FnOnce(T) -> Option<U>>(self, f: F) -> Option<U>;
+        pub fn or(self, other: Option<T>) -> Option<T>;
+        pub fn or_else<F: FnOnce() -> Option<T>>(self, f: F) -> Option<T>;
+        pub fn filter<P: FnOnce(&T) -> bool>(self, predicate: P) -> Option<T>;
+        pub fn ok_or<E>(self, error: E) -> Result<T, E>;
+        pub fn ok_or_else<E, F: FnOnce() -> E>(self, f: F) -> Result<T, E>;
+        pub fn take(&mut self) -> Option<T>;
+        pub fn iter(&self) -> It<&T>;
+    }
+    impl<T: Clone> Option<&T> {
+        pub fn copied(self) -> Option<T> where T: Copy;
+        pub fn cloned(self) -> Option<T>;
+    }
+    impl Option<String> {
+        pub fn as_deref(&self) -> Option<&str>;
+    }
+    impl<T> Default for Option<T> {}
+}
+pub mod result {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub enum Result<T, E> { Ok(T), Err(E) }
+    impl<T, E> Result<T, E> {
+        pub fn is_ok(&self) -> bool;
+        pub fn is_err(&self) -> bool;
+        pub fn ok(self) -> Option<T>;
+        pub fn err(self) -> Option<E>;
+        pub fn as_ref(&self) -> Result<&T, &E>;
+        pub fn unwrap(self) -> T where E: Debug;
+        pub fn expect(self, message: &str) -> T where E: Debug;
+        pub fn unwrap_err(self) -> E where T: Debug;
+        pub fn expect_err(self, message: &str) -> E where T: Debug;
+        pub fn unwrap_or(self, fallback: T) -> T;
+        pub fn unwrap_or_else<F: FnOnce(E) -> T>(self, f: F) -> T;
+        pub fn unwrap_or_default(self) -> T where T: Default;
+        pub fn map<U, F: FnOnce(T) -> U>(self, f: F) -> Result<U, E>;
+        pub fn map_or<U, F: FnOnce(T) -> U>(self, fallback: U, f: F) -> U;
+        pub fn map_err<O, F: FnOnce(E) -> O>(self, f: F) -> Result<T, O>;
+        pub fn and_then<U, F: FnOnce(T) -> Result<U, E>>(self, f: F) -> Result<U, E>;
+        pub fn is_ok_and<F: FnOnce(T) -> bool>(self, f: F) -> bool;
+        pub fn is_err_and<F: FnOnce(E) -> bool>(self, f: F) -> bool;
+    }
+}
+pub mod iter {
+    pub struct It<T> { hidden: T }
+    pub trait Iterator {}
+    pub trait IntoIterator { fn into_iter(self) -> It<Self>; }
+    pub trait FromIterator<A> {}
+    pub trait Extend<A> {}
+    pub trait Sum<A> {}
+    pub trait DoubleEndedIterator {}
+    impl<T> It<T> {
+        pub fn next(&mut self) -> Option<T>;
+        pub fn map<B, F: FnMut(T) -> B>(self, f: F) -> It<B>;
+        pub fn filter<P: FnMut(&T) -> bool>(self, predicate: P) -> It<T>;
+        pub fn filter_map<B, F: FnMut(T) -> Option<B>>(self, f: F) -> It<B>;
+        pub fn flat_map<U: IntoIterator, F: FnMut(T) -> U>(self, f: F) -> It<ItemOf<U>>;
+        pub fn flatten(self) -> It<ItemOf<T>>;
+        pub fn enumerate(self) -> It<(usize, T)>;
+        pub fn zip<U: IntoIterator>(self, other: U) -> It<(T, ItemOf<U>)>;
+        pub fn chain<U: IntoIterator>(self, other: U) -> It<T> where ItemOf<U>: SameAs<T>;
+        pub fn rev(self) -> It<T>;
+        pub fn skip(self, count: usize) -> It<T>;
+        pub fn take(self, count: usize) -> It<T>;
+        pub fn step_by(self, step: usize) -> It<T>;
+        pub fn take_while<P: FnMut(&T) -> bool>(self, predicate: P) -> It<T>;
+        pub fn collect<B: FromIterator<T>>(self) -> B;
+        pub fn sum<S: Sum<T>>(self) -> S;
+        pub fn count(self) -> usize;
+        pub fn last(self) -> Option<T>;
+        pub fn nth(&mut self, index: usize) -> Option<T>;
+        pub fn fold<B, F: FnMut(B, T) -> B>(self, initial: B, f: F) -> B;
+        pub fn reduce<F: FnMut(T, T) -> T>(self, f: F) -> Option<T>;
+        pub fn find<P: FnMut(&T) -> bool>(&mut self, predicate: P) -> Option<T>;
+        pub fn find_map<B, F: FnMut(T) -> Option<B>>(&mut self, f: F) -> Option<B>;
+        pub fn position<P: FnMut(T) -> bool>(&mut self, predicate: P) -> Option<usize>;
+        pub fn any<P: FnMut(T) -> bool>(&mut self, predicate: P) -> bool;
+        pub fn all<P: FnMut(T) -> bool>(&mut self, predicate: P) -> bool;
+        pub fn max(self) -> Option<T> where T: Ord;
+        pub fn min(self) -> Option<T> where T: Ord;
+        pub fn len(&self) -> usize;
+    }
+    impl<T: Clone> It<&T> {
+        pub fn copied(self) -> It<T> where T: Copy;
+        pub fn cloned(self) -> It<T>;
+    }
+    impl<A> FromIterator<A> for Vec<A> {}
+    impl FromIterator<char> for String {}
+    impl FromIterator<&char> for String {}
+    impl FromIterator<&str> for String {}
+    impl FromIterator<String> for String {}
+    impl<K: Ord, V> FromIterator<(K, V)> for BTreeMap<K, V> {}
+    impl<A: Ord> FromIterator<A> for BTreeSet<A> {}
+    impl<A, V: FromIterator<A>> FromIterator<Option<A>> for Option<V> {}
+    impl<A, E, V: FromIterator<A>> FromIterator<Result<A, E>> for Result<V, E> {}
+    impl<A> Extend<A> for Vec<A> {}
+    impl<A: Copy> Extend<&A> for Vec<A> {}
+}
+pub mod string {
+    #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+    pub struct String;
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct FromUtf8Error;
+    impl String {
+        pub fn new() -> String;
+        pub fn push(&mut self, character: char);
+        pub fn push_str(&mut self, text: &str);
+        pub fn clear(&mut self);
+        pub fn from_utf8(bytes: Vec<u8>) -> Result<String, FromUtf8Error>;
+        pub fn from_utf8_lossy(bytes: &[u8]) -> Cow<str>;
+        pub fn as_str(&self) -> &str;
+        pub fn into_bytes(self) -> Vec<u8>;
+    }
+    impl From<&str> for String {}
+    impl From<char> for String {}
+    pub trait ToString { fn to_string(&self) -> String; }
+    impl<T: Display> ToString for T { fn to_string(&self) -> String; }
+}
+pub mod vec {
+    #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct Vec<T> { hidden: T }
+    impl<T> Default for Vec<T> {}
+    impl<T> Vec<T> {
+        pub fn new() -> Vec<T>;
+        pub fn with_capacity(capacity: usize) -> Vec<T>;
+        pub fn push(&mut self, value: T);
+        pub fn pop(&mut self) -> Option<T>;
+        pub fn clear(&mut self);
+        pub fn truncate(&mut self, length: usize);
+        pub fn remove(&mut self, index: usize) -> T;
+        pub fn insert(&mut self, index: usize, value: T);
+        pub fn append(&mut self, other: &mut Vec<T>);
+        pub fn extend<I: IntoIterator>(&mut self, items: I) where Vec<T>: Extend<ItemOf<I>>;
+        pub fn extend_from_slice(&mut self, items: &[T]) where T: Clone;
+        pub fn drain<R: RangeBounds>(&mut self, range: R) -> It<T>;
+        pub fn as_slice(&self) -> &[T];
+    }
+}
+pub mod slice {
+    impl<T> [T] {
+        pub fn len(&self) -> usize;
+        pub fn is_empty(&self) -> bool;
+        pub fn first(&self) -> Option<&T>;
+        pub fn last(&self) -> Option<&T>;
+        pub fn split_first(&self) -> Option<(&T, &[T])>;
+        pub fn iter(&self) -> It<&T>;
+        pub fn iter_mut(&mut self) -> It<&mut T>;
+        pub fn contains(&self, value: &T) -> bool where T: PartialEq;
+        pub fn starts_with(&self, prefix: &[T]) -> bool where T: PartialEq;
+        pub fn ends_with(&self, suffix: &[T]) -> bool where T: PartialEq;
+        pub fn swap(&mut self, left: usize, right: usize);
+        pub fn sort(&mut self) where T: Ord;
+        pub fn sort_by<F: FnMut(&T, &T) -> Ordering>(&mut self, f: F);
+        pub fn sort_by_key<K: Ord, F: FnMut(&T) -> K>(&mut self, f: F);
+        pub fn to_vec(&self) -> Vec<T> where T: Clone;
+        pub fn chunks(&self, size: usize) -> It<&[T]>;
+        pub fn chunks_exact(&self, size: usize) -> It<&[T]>;
+        pub fn windows(&self, size: usize) -> It<&[T]>;
+        pub fn as_ptr(&self) -> *const T;
+    }
+    impl [String] {
+        pub fn join(&self, separator: &str) -> String;
+        pub fn concat(&self) -> String;
+    }
+    impl [&str] {
+        pub fn join(&self, separator: &str) -> String;
+        pub fn concat(&self) -> String;
+    }
+    pub unsafe fn from_raw_parts<T>(start: *const T, length: usize) -> &'static [T];
+}
+pub mod str {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct Utf8Error;
+    pub trait FromStr { type Err; }
+    impl str {
+        pub fn len(&self) -> usize;
+        pub fn is_empty(&self) -> bool;
+        pub fn as_bytes(&self) -> &[u8];
+        pub fn as_ptr(&self) -> *const u8;
+        pub fn is_char_boundary(&self, index: usize) -> bool;
+        pub fn chars(&self) -> It<char>;
+        pub fn bytes(&self) -> It<u8>;
+        pub fn lines(&self) -> It<&str>;
+        pub fn split_whitespace(&self) -> It<&str>;
+        pub fn split<P: Pattern>(&self, separator: P) -> It<&str>;
+        pub fn split_once<P: Pattern>(&self, separator: P) -> Option<(&str, &str)>;
+        pub fn rsplit_once<P: Pattern>(&self, separator: P) -> Option<(&str, &str)>;
+        pub fn split_at(&self, index: usize) -> (&str, &str);
+        pub fn strip_prefix<P: Pattern>(&self, prefix: P) -> Option<&str>;
+        pub fn strip_suffix<P: Pattern>(&self, suffix: P) -> Option<&str>;
+        pub fn trim(&self) -> &str;
+        pub fn trim_end(&self) -> &str;
+        pub fn trim_start(&self) -> &str;
+        pub fn trim_start_matches<P: Pattern>(&self, pattern: P) -> &str;
+        pub fn trim_end_matches<P: Pattern>(&self, pattern: P) -> &str;
+        pub fn contains<P: Pattern>(&self, pattern: P) -> bool;
+        pub fn starts_with<P: Pattern>(&self, pattern: P) -> bool;
+        pub fn ends_with<P: Pattern>(&self, pattern: P) -> bool;
+        pub fn find<P: Pattern>(&self, pattern: P) -> Option<usize>;
+        pub fn matches<P: Pattern>(&self, pattern: P) -> It<&str>;
+        pub fn replace<P: Pattern>(&self, pattern: P, replacement: &str) -> String;
+        pub fn repeat(&self, count: usize) -> String;
+        pub fn parse<F: FromStr>(&self) -> Result<F, ErrOf<F>>;
+        pub fn to_ascii_lowercase(&self) -> String;
+        pub fn to_ascii_uppercase(&self) -> String;
+        pub fn eq_ignore_ascii_case(&self, other: &str) -> bool;
+    }
+    pub fn from_utf8(bytes: &[u8]) -> Result<&str, Utf8Error>;
+}
+pub mod num {
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ParseIntError;
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ParseFloatError;
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct TryFromIntError;
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct NonZeroUsize;
+    impl NonZeroUsize { pub fn get(self) -> usize; }
+    impl int {
+        pub const MAX: Self;
+        pub const MIN: Self;
+        pub fn checked_sub(self, other: Self) -> Option<Self>;
+        pub fn checked_add(self, other: Self) -> Option<Self>;
+        pub fn checked_mul(self, other: Self) -> Option<Self>;
+        pub fn saturating_sub(self, other: Self) -> Self;
+        pub fn saturating_add(self, other: Self) -> Self;
+        pub fn saturating_mul(self, other: Self) -> Self;
+        pub fn wrapping_add(self, other: Self) -> Self;
+        pub fn wrapping_mul(self, other: Self) -> Self;
+        pub fn rotate_right(self, bits: u32) -> Self;
+        pub fn abs_diff(self, other: Self) -> Self;
+        pub fn pow(self, exponent: u32) -> Self;
+        pub fn unsigned_abs(self) -> UnsignedOf<Self>;
+        pub fn from_str_radix(text: &str, radix: u32) -> Result<Self, ParseIntError>;
+        pub fn to_be_bytes(self) -> BytesOf<Self>;
+        pub fn from_be_bytes(bytes: BytesOf<Self>) -> Self;
+        pub fn is_ascii_hexdigit(&self) -> bool;
+        pub fn is_ascii_digit(&self) -> bool;
+        pub fn is_ascii_graphic(&self) -> bool;
+    }
+    impl float {
+        pub const INFINITY: Self;
+        pub const NAN: Self;
+        pub const EPSILON: Self;
+        pub fn floor(self) -> Self;
+        pub fn ceil(self) -> Self;
+        pub fn round(self) -> Self;
+        pub fn sqrt(self) -> Self;
+        pub fn abs(self) -> Self;
+        pub fn powi(self, exponent: i32) -> Self;
+        pub fn min(self, other: Self) -> Self;
+        pub fn max(self, other: Self) -> Self;
+        pub fn is_finite(self) -> bool;
+        pub fn is_nan(self) -> bool;
+        pub fn total_cmp(&self, other: &Self) -> Ordering;
+    }
+}
+pub mod char {
+    impl char {
+        pub fn is_whitespace(self) -> bool;
+        pub fn is_control(self) -> bool;
+        pub fn is_ascii_digit(&self) -> bool;
+        pub fn is_alphanumeric(self) -> bool;
+        pub fn from_u32(value: u32) -> Option<char>;
+        pub fn len_utf8(self) -> usize;
+    }
+}
+pub mod boolean {
+    impl bool {
+        pub fn then<T, F: FnOnce() -> T>(self, f: F) -> Option<T>;
+        pub fn then_some<T>(self, value: T) -> Option<T>;
+    }
+}
+pub mod cmp {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub enum Ordering { Less, Equal, Greater }
+    pub trait PartialEq {}
+    pub trait Eq {}
+    pub trait PartialOrd { fn partial_cmp(&self, other: &Self) -> Option<Ordering>; }
+    pub trait Ord {
+        fn cmp(&self, other: &Self) -> Ordering;
+        fn min(self, other: Self) -> Self;
+        fn max(self, other: Self) -> Self;
+    }
+}
+pub mod clone { pub trait Clone { fn clone(&self) -> Self; } }
+pub mod marker {
+    pub trait Copy {}
+    pub trait Send {}
+    pub trait Sync {}
+    pub trait Sized {}
+}
+pub mod default { pub trait Default { fn default() -> Self; } }
+pub mod borrow {
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct Cow<T> { hidden: T }
+    pub trait ToOwned { fn to_owned(&self) -> OwnedOf<Self>; }
+}
+pub mod hash { pub trait Hash {} }
+pub mod convert {
+    pub trait From<T> { fn from(value: T) -> Self; }
+    pub trait Into<T> { fn into(self) -> T; }
+    pub trait TryFrom<T> { type Error; fn try_from(value: T) -> Result<Self, TryFromIntError>; }
+    pub trait AsRef<T> {}
+}
+pub mod ops {
+    pub struct Range<T> { pub start: T, pub end: T }
+    pub struct RangeInclusive<T> { hidden: T }
+    pub struct RangeFrom<T> { pub start: T }
+    pub struct RangeTo<T> { pub end: T }
+    pub struct RangeToInclusive<T> { pub end: T }
+    pub struct RangeFull;
+    pub trait RangeBounds {}
+    pub trait Drop { fn drop(&mut self); }
+    pub trait Fn {}
+    pub trait FnMut {}
+    pub trait FnOnce {}
+    impl<T: PartialOrd> Range<T> { pub fn contains(&self, value: &T) -> bool; pub fn is_empty(&self) -> bool; }
+    impl<T: PartialOrd> RangeInclusive<T> { pub fn contains(&self, value: &T) -> bool; }
+}
+pub mod boxed {
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct Box<T> { hidden: T }
+    impl<T> Box<T> { pub fn new(value: T) -> Box<T>; }
+}
+pub mod rc {
+    #[derive(Debug, PartialEq, Eq)]
+    pub struct Rc<T> { hidden: T }
+    impl<T> Rc<T> { pub fn new(value: T) -> Rc<T>; }
+}
+pub mod collections {
+    #[derive(Clone, Debug, PartialEq, Eq, Default)]
+    pub struct BTreeMap<K, V> { hidden: (K, V) }
+    #[derive(Clone, Debug, PartialEq, Eq, Default)]
+    pub struct BTreeSet<T> { hidden: T }
+    pub struct Entry<V> { hidden: V }
+    impl<K: Ord, V> BTreeMap<K, V> {
+        pub fn new() -> BTreeMap<K, V>;
+        pub fn insert(&mut self, key: K, value: V) -> Option<V>;
+        pub fn get<Q>(&self, key: &Q) -> Option<&V> where K: Borrow<Q>;
+        pub fn get_mut<Q>(&mut self, key: &Q) -> Option<&mut V> where K: Borrow<Q>;
+        pub fn remove<Q>(&mut self, key: &Q) -> Option<V> where K: Borrow<Q>;
+        pub fn contains_key<Q>(&self, key: &Q) -> bool where K: Borrow<Q>;
+        pub fn entry(&mut self, key: K) -> Entry<V>;
+        pub fn keys(&self) -> It<&K>;
+        pub fn values(&self) -> It<&V>;
+        pub fn iter(&self) -> It<(&K, &V)>;
+        pub fn len(&self) -> usize;
+        pub fn is_empty(&self) -> bool;
+    }
+    impl<V> Entry<V> { pub fn or_insert(self, value: V) -> &'static mut V; }
+    impl<T: Ord> BTreeSet<T> {
+        pub fn new() -> BTreeSet<T>;
+        pub fn insert(&mut self, value: T) -> bool;
+        pub fn len(&self) -> usize;
+        pub fn iter(&self) -> It<&T>;
+        pub fn contains<Q>(&self, value: &Q) -> bool where T: Borrow<Q>;
+    }
+}
+pub mod fmt {
+    pub struct Formatter;
+    #[derive(Clone, Copy, Debug)]
+    pub struct Error;
+    pub type Result = ResultOf<(), Error>;
+    pub trait Display { fn fmt(&self, formatter: &mut Formatter) -> Result; }
+    pub trait Debug { fn fmt(&self, formatter: &mut Formatter) -> Result; }
+    pub trait LowerHex {}
+    impl Formatter { pub fn write_str(&mut self, text: &str) -> Result; }
+}
+pub mod error { pub trait Error: Debug + Display { fn source(&self) -> Option<&(dyn Error + 'static)>; } }
+pub mod mem {
+    pub fn take<T: Default>(place: &mut T) -> T;
+    pub fn replace<T>(place: &mut T, value: T) -> T;
+    pub fn drop<T>(value: T);
+}
+pub mod ptr {
+    pub fn null<T>() -> *const T;
+    pub fn null_mut<T>() -> *mut T;
+}
+pub mod ffi {
+    pub type c_char = i8;
+    pub type c_int = i32;
+    pub type c_double = f64;
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct CString;
+    pub struct CStr;
+    #[derive(Clone, Debug)]
+    pub struct OsString;
+    pub struct OsStr;
+    #[derive(Clone, Debug)]
+    pub struct NulError;
+    pub struct c_void;
+    impl CString { pub fn new(text: &str) -> Result<CString, NulError>; }
+    impl CStr {
+        pub fn as_ptr(&self) -> *const i8;
+        pub unsafe fn from_ptr(pointer: *const i8) -> &'static CStr;
+        pub fn to_string_lossy(&self) -> Cow<str>;
+    }
+    impl OsStr { pub fn to_string_lossy(&self) -> Cow<str>; }
+}
+pub mod sync {
+    #[derive(Debug, Default)]
+    pub struct Arc<T> { hidden: T }
+    #[derive(Debug, Default)]
+    pub struct Mutex<T> { hidden: T }
+    pub struct MutexGuard<T> { hidden: T }
+    #[derive(Debug)]
+    pub struct PoisonError<T> { hidden: T }
+    pub struct Barrier;
+    pub struct BarrierWaitResult;
+    impl<T> Arc<T> { pub fn new(value: T) -> Arc<T>; }
+    impl<T> Mutex<T> {
+        pub fn new(value: T) -> Mutex<T>;
+        pub fn lock(&self) -> Result<MutexGuard<T>, PoisonError<MutexGuard<T>>>;
+    }
+    impl<T> PoisonError<T> { pub fn into_inner(self) -> T; }
+    impl Barrier { pub fn new(count: usize) -> Barrier; pub fn wait(&self) -> BarrierWaitResult; }
+    pub mod atomic {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum Ordering { Relaxed, Release, Acquire, AcqRel, SeqCst }
+        #[derive(Debug, Default)]
+        pub struct AtomicBool;
+        #[derive(Debug, Default)]
+        pub struct AtomicU64;
+        #[derive(Debug, Default)]
+        pub struct AtomicUsize;
+        impl AtomicBool { pub fn new(value: bool) -> AtomicBool; pub fn load(&self, order: Ordering) -> bool; pub fn store(&self, value: bool, order: Ordering); }
+        impl AtomicU64 { pub const fn new(value: u64) -> AtomicU64; pub fn load(&self, order: Ordering) -> u64; pub fn fetch_add(&self, value: u64, order: Ordering) -> u64; }
+        impl AtomicUsize { pub fn new(value: usize) -> AtomicUsize; pub fn load(&self, order: Ordering) -> usize; pub fn fetch_add(&self, value: usize, order: Ordering) -> usize; }
+    }
+}
+pub mod any { pub trait Any {} }
+pub mod thread {
+    pub struct JoinHandle<T> { hidden: T }
+    pub struct ScopedJoinHandle<T> { hidden: T }
+    pub struct Scope;
+    pub struct Thread;
+    pub fn spawn<F: FnOnce() -> T, T>(f: F) -> JoinHandle<T> where F: Send, T: Send;
+    pub fn scope<F: FnOnce(&Scope) -> T, T>(f: F) -> T;
+    pub fn sleep(duration: Duration);
+    pub fn park_timeout(duration: Duration);
+    pub fn available_parallelism() -> ResultOf<NonZeroUsize, io::Error>;
+    impl Scope { pub fn spawn<F: FnOnce() -> T, T>(&self, f: F) -> ScopedJoinHandle<T> where F: Send, T: Send; }
+    impl<T> JoinHandle<T> { pub fn join(self) -> Result<T, Box<dyn Any + Send>>; pub fn thread(&self) -> &Thread; pub fn is_finished(&self) -> bool; }
+    impl<T> ScopedJoinHandle<T> { pub fn join(self) -> Result<T, Box<dyn Any + Send>>; }
+    impl Thread { pub fn unpark(&self); }
+}
+pub mod time {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+    pub struct Duration;
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct Instant;
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct SystemTime;
+    #[derive(Clone, Debug)]
+    pub struct SystemTimeError;
+    pub const UNIX_EPOCH: SystemTime;
+    impl Duration {
+        pub const fn from_secs(value: u64) -> Duration;
+        pub const fn from_millis(value: u64) -> Duration;
+        pub const fn from_micros(value: u64) -> Duration;
+        pub fn as_secs_f64(&self) -> f64;
+        pub fn as_millis(&self) -> u128;
+        pub fn is_zero(&self) -> bool;
+    }
+    impl Instant { pub fn now() -> Instant; pub fn elapsed(&self) -> Duration; }
+    impl SystemTime { pub fn now() -> SystemTime; pub fn duration_since(&self, earlier: SystemTime) -> Result<Duration, SystemTimeError>; }
+}
+pub mod path {
+    pub struct Path;
+    #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+    pub struct PathBuf;
+    pub struct Display;
+    impl PathBuf { pub fn new() -> PathBuf; pub fn from(text: &str) -> PathBuf; }
+    impl Path {
+        pub fn new<S>(text: &S) -> &Path where S: AsRef<OsStr>;
+        pub fn join<P: AsRef<Path>>(&self, part: P) -> PathBuf;
+        pub fn display(&self) -> Display;
+        pub fn to_str(&self) -> Option<&str>;
+        pub fn to_path_buf(&self) -> PathBuf;
+        pub fn exists(&self) -> bool;
+    }
+}
+pub mod io {
+    #[derive(Debug)]
+    pub struct Error;
+    pub type Result<T> = ResultOf<T, Error>;
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub enum ErrorKind { NotFound, PermissionDenied, ConnectionRefused, ConnectionReset, ConnectionAborted, NotConnected, AddrInUse, BrokenPipe, AlreadyExists, WouldBlock, InvalidInput, InvalidData, TimedOut, WriteZero, Interrupted, UnexpectedEof, Other }
+    pub struct Stdout;
+    pub trait Read { fn read(&mut self, buffer: &mut [u8]) -> Result<usize>; fn read_to_string(&mut self, text: &mut String) -> Result<usize>; fn read_to_end(&mut self, bytes: &mut Vec<u8>) -> Result<usize>; }
+    pub trait Write { fn write_all(&mut self, bytes: &[u8]) -> Result<()>; fn flush(&mut self) -> Result<()>; }
+    impl Error { pub fn kind(&self) -> ErrorKind; pub fn new(kind: ErrorKind, detail: String) -> Error; }
+    pub fn stdout() -> Stdout;
+    impl Write for Stdout {}
+    impl Write for Vec<u8> {}
+}
+pub mod fs {
+    pub struct ReadDir;
+    pub struct DirEntry;
+    pub struct Metadata;
+    pub fn read_to_string<P: AsRef<Path>>(path: P) -> io::Result<String>;
+    pub fn read<P: AsRef<Path>>(path: P) -> io::Result<Vec<u8>>;
+    pub fn write<P: AsRef<Path>, C: AsRef<ByteSlice>>(path: P, content: C) -> io::Result<()>;
+    pub fn create_dir_all<P: AsRef<Path>>(path: P) -> io::Result<()>;
+    pub fn remove_dir_all<P: AsRef<Path>>(path: P) -> io::Result<()>;
+    pub fn read_dir<P: AsRef<Path>>(path: P) -> io::Result<ReadDir>;
+    impl DirEntry { pub fn path(&self) -> PathBuf; pub fn file_name(&self) -> OsString; }
+}
+pub mod env {
+    pub struct Args;
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub enum VarError { NotPresent, NotUnicode(OsString) }
+    pub fn args() -> Args;
+    pub fn var(name: &str) -> Result<String, VarError>;
+    pub fn set_var(name: &str, value: &str);
+    pub fn remove_var(name: &str);
+    pub fn temp_dir() -> PathBuf;
+    pub mod consts { pub const OS: &'static str; pub const ARCH: &'static str; }
+}
+pub mod process {
+    pub struct ExitCode;
+    pub struct Command;
+    pub struct Stdio;
+    #[derive(Clone, Debug)]
+    pub struct Output { pub status: ExitStatus, pub stdout: Vec<u8>, pub stderr: Vec<u8> }
+    #[derive(Clone, Copy, Debug)]
+    pub struct ExitStatus;
+    impl ExitCode { pub const SUCCESS: ExitCode; pub const FAILURE: ExitCode; }
+    impl Stdio { pub fn null() -> Stdio; pub fn piped() -> Stdio; }
+    impl ExitStatus { pub fn success(&self) -> bool; }
+    impl Command {
+        pub fn new<S: AsRef<OsStr>>(program: S) -> Command;
+        pub fn arg<S: AsRef<OsStr>>(&mut self, argument: S) -> &mut Command;
+        pub fn stdin(&mut self, stream: Stdio) -> &mut Command;
+        pub fn stderr(&mut self, stream: Stdio) -> &mut Command;
+        pub fn output(&mut self) -> io::Result<Output>;
+    }
+    pub fn id() -> u32;
+}
+pub mod net {
+    #[derive(Debug)]
+    pub struct TcpStream;
+    #[derive(Debug)]
+    pub struct TcpListener;
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub struct SocketAddr;
+    pub trait ToSocketAddrs { fn to_socket_addrs(&self) -> io::Result<It<SocketAddr>>; }
+    impl ToSocketAddrs for (&str, u16) {}
+    impl ToSocketAddrs for str {}
+    impl ToSocketAddrs for &str {}
+    impl ToSocketAddrs for SocketAddr {}
+    impl SocketAddr { pub fn port(&self) -> u16; }
+    impl TcpStream {
+        pub fn connect<A: ToSocketAddrs>(address: A) -> io::Result<TcpStream>;
+        pub fn connect_timeout(address: &SocketAddr, timeout: Duration) -> io::Result<TcpStream>;
+        pub fn set_nodelay(&self, enabled: bool) -> io::Result<()>;
+        pub fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()>;
+        pub fn set_write_timeout(&self, timeout: Option<Duration>) -> io::Result<()>;
+    }
+    impl TcpListener {
+        pub fn bind<A: ToSocketAddrs>(address: A) -> io::Result<TcpListener>;
+        pub fn local_addr(&self) -> io::Result<SocketAddr>;
+        pub fn incoming(&self) -> It<io::Result<TcpStream>>;
+        pub fn accept(&self) -> io::Result<(TcpStream, SocketAddr)>;
+    }
+    impl Read for TcpStream {}
+    impl Write for TcpStream {}
+}

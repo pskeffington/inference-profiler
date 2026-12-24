@@ -1,0 +1,146 @@
+{
+  "checkpoint": "P01",
+  "status": "IMPLEMENTED_UNVERIFIED",
+  "status_scope": "Applies to the Rust source modules and SQLite migration. Several Prompt 01 deliverables do not exist yet; see missing_deliverables.",
+  "packaged_utc": "2026-12-24T01:58:22Z",
+  "project": {
+    "crate": "inference-profiler",
+    "version": "0.1.0",
+    "edition": "2021",
+    "declared_minimum_rust": "1.70",
+    "third_party_crates": 0,
+    "source_files": 20,
+    "source_lines": 6218
+  },
+  "verification": {
+    "native_compilation": "NOT_PERFORMED",
+    "automated_tests": "NONE_EXIST",
+    "migration_execution": "NOT_PERFORMED",
+    "simulated_benchmarks": "NOT_PERFORMED",
+    "live_benchmarks": "NOT_PERFORMED",
+    "rustfmt": "NOT_PERFORMED",
+    "clippy": "NOT_PERFORMED",
+    "reason_not_compiled": "The authoring environment had no Rust toolchain and no network access.",
+    "custom_parser_check": {
+      "result": "ALL_FILES_PARSED",
+      "tool": "preflight/rsparse.py",
+      "files": 21,
+      "is_evidence_of_compilation": false,
+      "scope": "Hand-written Python parser for a Rust subset. It does not check types, borrows, lifetimes, trait bounds, visibility or name resolution."
+    }
+  },
+  "implemented_unverified": {
+    "src/main.rs": "Process entry point",
+    "src/lib.rs": "Module declarations",
+    "src/cli.rs": "Commands: validate, run, simulate, report, list, mock-server, version, help",
+    "src/config.rs": "Versioned experiment configuration, validation and fingerprint",
+    "src/contracts.rs": "Shared typed data contracts",
+    "src/error.rs": "Error type",
+    "src/json.rs": "JSON parser and serializer",
+    "src/digest.rs": "SHA-256",
+    "src/http.rs": "HTTP/1.1 client transport with chunked decoding and timeouts",
+    "src/sse.rs": "Server-sent event decoder",
+    "src/reasoning.rs": "Separation of private reasoning from visible text",
+    "src/client.rs": "OpenAI-compatible streaming and non-streaming client",
+    "src/telemetry.rs": "CPU, RAM, server process, NVIDIA and AMD collectors",
+    "src/plan.rs": "Experiment plan and synthetic prompts",
+    "src/runner.rs": "Closed-loop benchmark execution",
+    "src/statistics.rs": "Percentiles, bootstrap intervals and Wilson interval",
+    "src/sqlite.rs": "SQLite C interface",
+    "src/store.rs": "Migrations and persistence",
+    "src/report.rs": "JSON and CSV reports with baseline comparison",
+    "src/mock.rs": "Mock inference server with fault scenarios",
+    "migrations/0001_initial.sql": "Initial database schema"
+  },
+  "missing_deliverables": [
+    "Automated tests",
+    "Benchmark fixtures",
+    "Example experiment configurations and mock server profiles",
+    "Integration architecture diagram",
+    "Metric definitions and statistical methods documentation",
+    "Changelog"
+  ],
+  "outstanding_defects": [
+    {
+      "id": "P01-01",
+      "severity": "blocking",
+      "area": "build",
+      "description": "The source has never been compiled. Compile errors should be expected, including type, borrow and lifetime errors that the bundled parser cannot detect."
+    },
+    {
+      "id": "P01-02",
+      "severity": "high",
+      "area": "tests",
+      "description": "No automated tests exist, so no runtime behavior has been checked."
+    },
+    {
+      "id": "P01-03",
+      "severity": "high",
+      "area": "database",
+      "description": "The initial migration has not been run against any SQLite version."
+    },
+    {
+      "id": "P01-04",
+      "severity": "high",
+      "area": "inputs",
+      "description": "No example configuration or mock profile exists. The validate, run, simulate and mock-server commands cannot be exercised until these are written."
+    },
+    {
+      "id": "P01-05",
+      "severity": "medium",
+      "area": "build",
+      "description": "Cargo.lock was written by hand, and the declared minimum Rust version of 1.70 is unconfirmed."
+    },
+    {
+      "id": "P01-06",
+      "severity": "medium",
+      "area": "src/mock.rs",
+      "description": "The mock server reads the completion budget only from max_tokens. If target.completion_limit_field names another field, the mock ignores the budget."
+    },
+    {
+      "id": "P01-07",
+      "severity": "medium",
+      "area": "src/cli.rs",
+      "description": "The run and simulate commands check --baseline only after measurement finishes. An invalid identifier fails the command at the report stage, although the measurements remain stored."
+    },
+    {
+      "id": "P01-08",
+      "severity": "medium",
+      "area": "src/report.rs",
+      "description": "Failed warm-up requests are stored but not flagged in reports. A warm-cache cell can be measured after every warm-up failed, and this shows only if the server reports cache utilization."
+    },
+    {
+      "id": "P01-09",
+      "severity": "medium",
+      "area": "src/runner.rs",
+      "description": "If the process is killed during a run, the experiment keeps the status running. There is no recovery command."
+    },
+    {
+      "id": "P01-10",
+      "severity": "medium",
+      "area": "src/http.rs",
+      "description": "Only http:// endpoints are supported. There is no TLS."
+    },
+    {
+      "id": "P01-11",
+      "severity": "low",
+      "area": "src/telemetry.rs",
+      "description": "CPU, RAM, server process and AMD GPU telemetry depend on Linux interfaces and are recorded as unknown on other systems."
+    },
+    {
+      "id": "P01-12",
+      "severity": "low",
+      "area": "preflight",
+      "description": "The preflight utilities only parse source. Type checking and execution were planned but not written, and nothing reads std.stub yet."
+    }
+  ],
+  "next_steps": [
+    "Install a Rust toolchain and the SQLite development library, run cargo build --locked, and resolve compile errors.",
+    "Apply migrations/0001_initial.sql to SQLite 3.38 or later.",
+    "Write one experiment configuration and one mock profile, then run simulate end to end.",
+    "Add automated tests for JSON, SHA-256, chunked decoding, event streams, reasoning separation, statistics, migrations and every mock scenario.",
+    "Resolve P01-06 through P01-09.",
+    "Write the remaining documentation and the architecture diagram.",
+    "Begin live measurement only after the build and tests pass."
+  ]
+}
