@@ -1,0 +1,151 @@
+{
+  "backend": "apple-foundation-models",
+  "tests": 20,
+  "correct": 13,
+  "incorrect_or_failed": 7,
+  "accuracy_pct": 65.0,
+  "mean_latency_ms": 281.108725,
+  "median_latency_ms": 249.4185,
+  "results": [
+    {
+      "number": 1,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 877.791333
+    },
+    {
+      "number": 2,
+      "expected": "YES",
+      "actual": "YES",
+      "correct": true,
+      "latency_ms": 239.507625
+    },
+    {
+      "number": 3,
+      "expected": "YES",
+      "actual": "YES",
+      "correct": true,
+      "latency_ms": 237.760209
+    },
+    {
+      "number": 4,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 249.514958
+    },
+    {
+      "number": 17,
+      "expected": "YES",
+      "actual": "YES",
+      "correct": true,
+      "latency_ms": 252.636292
+    },
+    {
+      "number": 49,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 259.624917
+    },
+    {
+      "number": 97,
+      "expected": "YES",
+      "actual": "NO",
+      "correct": false,
+      "latency_ms": 249.142458
+    },
+    {
+      "number": 121,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 249.46875
+    },
+    {
+      "number": 997,
+      "expected": "YES",
+      "actual": "NO",
+      "correct": false,
+      "latency_ms": 287.785292
+    },
+    {
+      "number": 1001,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 250.232709
+    },
+    {
+      "number": 7919,
+      "expected": "YES",
+      "actual": "NO",
+      "correct": false,
+      "latency_ms": 249.688708
+    },
+    {
+      "number": 7920,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 242.937417
+    },
+    {
+      "number": 104729,
+      "expected": "YES",
+      "actual": "NO",
+      "correct": false,
+      "latency_ms": 249.516625
+    },
+    {
+      "number": 104731,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 243.153417
+    },
+    {
+      "number": 104743,
+      "expected": "YES",
+      "actual": "NO",
+      "correct": false,
+      "latency_ms": 245.679375
+    },
+    {
+      "number": 104745,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 247.862416
+    },
+    {
+      "number": 999983,
+      "expected": "YES",
+      "actual": "NO",
+      "correct": false,
+      "latency_ms": 252.383292
+    },
+    {
+      "number": 999999,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 249.36825
+    },
+    {
+      "number": 1000003,
+      "expected": "YES",
+      "actual": "NO",
+      "correct": false,
+      "latency_ms": 244.456541
+    },
+    {
+      "number": 1000005,
+      "expected": "NO",
+      "actual": "NO",
+      "correct": true,
+      "latency_ms": 243.663916
+    }
+  ]
+}
